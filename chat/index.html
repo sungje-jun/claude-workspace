@@ -615,9 +615,13 @@
   }
 
   /* ───── 보내기 ───── */
+  var sending = false, lastSentText = "", lastSentAt = 0;
   function send() {
+    // 한 번에 한 글만 — 전송 중 Enter 반복(키 반복·느린 응답)으로 같은 글이 여러 번 올라가던 결함(12-03).
+    if (sending) return;
     var text = input.value.trim();
     if (!text) return;
+    if (text === lastSentText && Date.now() - lastSentAt < 10000) return;
     var token = getToken();
     if (!token) {
       openSettings();
@@ -625,6 +629,8 @@
       return;
     }
     var body = "**[성제]** " + text;
+    sending = true;
+    lastSentText = text; lastSentAt = Date.now();
     sendBtn.disabled = true;
     sendBtn.textContent = "…";
     apiFetch("/comments", { method: "POST", body: { body: body } })
@@ -640,9 +646,11 @@
         var hint = "";
         if (e.status === 401) hint = " 토큰을 확인해 주세요.";
         if (e.status === 403) hint = " 토큰에 Issues: Read and write 권한이 있는지 확인해 주세요.";
+        lastSentText = "";
         showBanner("err", "<b>전송 실패:</b> " + esc(e.message) + esc(hint) + " (글이 그대로 남아 있으니 다시 시도할 수 있습니다)");
       })
       .then(function () {
+        sending = false;
         sendBtn.disabled = false;
         sendBtn.textContent = "전송";
       });
@@ -742,6 +750,7 @@
   input.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
+      if (e.repeat) return;
       send();
     }
   });
