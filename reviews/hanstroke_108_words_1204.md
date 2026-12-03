@@ -62,7 +62,7 @@
 | 53 | 유리 | yuri | glass |
 | 54 | 그림 | geurim | picture |
 | 55 | 음악 | eumak | music |
-| 56 | 이 | i | tooth / two |
+| 56 | 이 | i | tooth / two (Sino-Korean number) |
 | 57 | 기차 | gicha | train |
 | 58 | 꿈 | kkum | dream |
 | 59 | 꽃 | kkot | flower |
@@ -70,7 +70,7 @@
 | 61 | 땅 | ttang | ground |
 | 62 | 떡 | tteok | rice cake |
 | 63 | 빵 | ppang | bread |
-| 64 | 오빠 | oppa | older brother |
+| 64 | 오빠 | oppa | older brother (said by a woman) |
 | 65 | 쌀 | ssal | uncooked rice |
 | 66 | 씨 | ssi | seed |
 | 67 | 쌍 | ssang | pair |
@@ -78,11 +78,11 @@
 | 69 | 찌개 | jjigae | stew |
 | 70 | 가짜 | gajja | fake |
 | 71 | 개 | gae | dog |
-| 72 | 배 | bae | pear / ship |
-| 73 | 얘기 | yaegi | story (casual) |
+| 72 | 배 | bae | pear / ship / stomach |
+| 73 | 얘기 | yaegi | talk, story (= 이야기, colloquial) |
 | 74 | 게 | ge | crab |
-| 75 | 네 | ne | yes |
-| 76 | 예 | ye | yes (polite) |
+| 75 | 네 | ne | yes (polite) |
+| 76 | 예 | ye | yes (formal) |
 | 77 | 시계 | sigye | clock |
 | 78 | 과일 | gwail | fruit |
 | 79 | 왜 | wae | why |
@@ -107,11 +107,13 @@
 | 98 | 봄 | bom | spring |
 | 99 | 앞 | ap | front |
 | 100 | 방 | bang | room |
-| 101 | 몫 | mok | share |
-| 102 | 앉다 | antta | to sit |
+| 101 | 몫 | mok | share (portion) |
+| 102 | 앉다 | anda | to sit |
 | 103 | 많다 | manta | to be many |
 | 104 | 닭 | dak | chicken |
 | 105 | 삶 | sam | life |
 | 106 | 넓다 | neolda | to be wide |
 | 107 | 싫다 | silta | to dislike |
 | 108 | 값 | gap | price |
+
+> 12-04 갱신: 레쯔비 검수 반영값으로 표 수정(앱 커밋 f51603b09 와 같음). 무료 단어는 이제 20개(아래 표 1~19 중 앞 19개 + 음악).
