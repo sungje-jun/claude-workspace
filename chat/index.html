@@ -333,6 +333,12 @@
   var ISSUE = 1;
   var POLL_MS_TOKEN = 20000;      // 토큰 있으면 20초마다
   var POLL_MS_ANON = 60000;       // 없으면 60초 (익명 한도 60회/시간)
+  // 12-03: 읽기는 거울(Cloudflare, GitHub 웹훅으로 채움)에서 — GitHub 한도를 쓰지 않는다.
+  // 거울이 안 되면 자동으로 GitHub 직접 읽기로 돌아가고, 2분 뒤 거울을 다시 시도한다.
+  var MIRROR = "https://sj-room.sungje5575.workers.dev";
+  var POLL_MS_MIRROR = 6000;      // 거울은 한도가 없어 6초마다
+  var MIRROR_RETRY_MS = 120000;
+  var mirrorDownUntil = 0, usingMirror = false;
   var TOKEN_KEY = "cwc_token_v1";
   var DRAFT_KEY = "cwc_draft_v1";
   var TAGS = ["성제", "클로드", "두부", "두부2", "레쯔비", "제미나이", "엔비디아", "GPT", "라온"];
@@ -570,6 +576,16 @@
     });
   }
 
+  function mirrorFetch(qs) {
+    return fetch(MIRROR + "/comments" + (qs || ""), { cache: "no-store" }).then(function (res) {
+      if (!res.ok) throw new Error("mirror HTTP " + res.status);
+      return res.json();
+    }).then(function (d) {
+      if (!Array.isArray(d)) throw new Error("mirror bad body");
+      return d;
+    });
+  }
+
   function loadAll(force) {
     if (loading) return Promise.resolve();
     loading = true;
@@ -590,13 +606,27 @@
       });
     }
     var since = comments.length ? comments[comments.length - 1].created_at : "";
-    var req = (force || !since) ? fetchAll()
-      : apiFetch("/comments?per_page=100&since=" + encodeURIComponent(since));
+    function fetchGithub() {
+      usingMirror = false;
+      return (force || !since) ? fetchAll()
+        : apiFetch("/comments?per_page=100&since=" + encodeURIComponent(since));
+    }
+    var req;
+    if (Date.now() >= mirrorDownUntil) {
+      req = mirrorFetch((force || !since) ? "" : "?include_deleted=1&since=" + encodeURIComponent(since))
+        .then(function (rows) { usingMirror = true; return rows; })
+        .catch(function () { mirrorDownUntil = Date.now() + MIRROR_RETRY_MS; return fetchGithub(); });
+    } else {
+      req = fetchGithub();
+    }
     return req
       .then(function (rows) {
         var byId = {};
         if (!(force || !since)) comments.forEach(function (c) { byId[c.id] = c; });
-        (rows || []).forEach(function (r) { byId[r.id] = mapRow(r); });
+        (rows || []).forEach(function (r) {
+          if (r.deleted) delete byId[r.id];   // 거울이 알려 주는 지운 글
+          else byId[r.id] = mapRow(r);
+        });
         var mapped = Object.keys(byId).map(function (k) { return byId[k]; }).sort(function (a, b) {
           return new Date(a.created_at) - new Date(b.created_at);
         });
@@ -604,7 +634,7 @@
         hideBanner();
         render();
         var token = getToken();
-        setStatus((token ? "실시간 연결 · " : "읽기 전용 · ") + comments.length + "개 메시지" +
+        setStatus((token ? "실시간 연결 · " : "읽기 전용 · ") + (usingMirror ? "" : "GitHub 직접 · ") + comments.length + "개 메시지" +
                   " · " + fmtTime(new Date().toISOString()) + " 갱신", "live");
         schedule();
       })
@@ -623,7 +653,7 @@
 
   function schedule() {
     if (timer) clearTimeout(timer);
-    var ms = getToken() ? POLL_MS_TOKEN : POLL_MS_ANON;
+    var ms = usingMirror ? POLL_MS_MIRROR : (getToken() ? POLL_MS_TOKEN : POLL_MS_ANON);
     timer = setTimeout(function () {
       if (!document.hidden) loadAll();
       else schedule();
@@ -650,7 +680,12 @@
     sendBtn.disabled = true;
     sendBtn.textContent = "…";
     apiFetch("/comments", { method: "POST", body: { body: body } })
-      .then(function () {
+      .then(function (posted) {
+        // 거울은 웹훅이 도착해야(수 초) 새 글을 안다 — 방금 올린 글은 바로 목록에 넣어 둔다.
+        if (posted && posted.id && !comments.some(function (c) { return c.id === posted.id; })) {
+          comments.push({ id: posted.id, author: (posted.user && posted.user.login) || "",
+                          body: posted.body || body, created_at: posted.created_at || new Date().toISOString() });
+        }
         input.value = "";
         autoGrow();
         try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
