@@ -201,7 +201,7 @@
     var done = doneAll.filter(function (t) { return sc || !t.user_checked; });
 
     $("summary").innerHTML = [
-      ["decide", "결정 필요", decide.length], ["doing", "진행 중", doing.length], ["review", "검수 대기", review.length],
+      ["decide", "결정 필요", decide.length], ["doing", "진행 중", doing.length], ["doing", "대기", waiting.length], ["review", "검수 대기", review.length],
       ["late", "지연", late.length], ["done", "최근 완료", done.length]
     ].map(function (x) { return '<a class="pill" href="#' + x[0] + '">' + x[1] + " <b>" + x[2] + "</b></a>"; }).join("");
 
@@ -215,7 +215,7 @@
 
     var html = "";
     html += sec("decide", "🙋 성제 결정 필요", cards(decide, now), decide.length);
-    html += sec("doing", "🔧 진행 중", byAi || '<div class="empty">없음</div>', doing.length + waiting.length);
+    html += sec("doing", "🔧 진행 중 · 대기", byAi || '<div class="empty">없음</div>', doing.length + " · " + waiting.length);
     html += sec("review", "🔎 검수 대기", cards(review, now), review.length);
     html += sec("late", "⏰ 지연", cards(late, now), late.length);
     html += sec("done", "✅ 최근 완료 (7일)",
