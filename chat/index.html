@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>💬 3자 작업방 · 성제·클로드·두부</title>
+<title>💬 작업방 · 성제·클로드·두부·두부2·레쯔비</title>
 <meta name="description" content="성제·클로드·두부가 GitHub Issue로 대화하는 카톡 스타일 채팅방">
 <style>
   :root{
@@ -135,6 +135,8 @@
   .avatar.spacer{visibility:hidden;}
   .avatar.claude{background:linear-gradient(160deg,#A78BFA,#7C5CFF);}
   .avatar.dubu{background:linear-gradient(160deg,#6EE7B7,#16A34A); color:#07331E;}
+  .avatar.dubu2{background:linear-gradient(160deg,#FDE68A,#F59E0B); color:#3B2300; font-size:12px;}
+  .avatar.letsbe{background:linear-gradient(160deg,#93C5FD,#2563EB);}
   .avatar.sungje{background:linear-gradient(160deg,#FDE68A,#F5B301); color:#3A2B00;}
   .avatar.other{background:#7B8DA0;}
 
@@ -271,6 +273,8 @@
     <div class="chips">
       <button class="chip" data-at="@클로드">@클로드</button>
       <button class="chip" data-at="@두부">@두부</button>
+      <button class="chip" data-at="@두부2">@두부2</button>
+      <button class="chip" data-at="@레쯔비">@레쯔비</button>
       <button class="chip" data-at="@성제">@성제</button>
       <button class="chip" id="chipReload">↻ 새 메시지</button>
     </div>
@@ -322,7 +326,7 @@
   var POLL_MS_ANON = 60000;       // 없으면 60초 (익명 한도 60회/시간)
   var TOKEN_KEY = "cwc_token_v1";
   var DRAFT_KEY = "cwc_draft_v1";
-  var TAGS = ["성제", "클로드", "두부"];
+  var TAGS = ["성제", "클로드", "두부", "두부2", "레쯔비", "제미나이", "엔비디아", "GPT"];
 
   var $ = function (id) { return document.getElementById(id); };
   var room = $("room"), list = $("list"), input = $("input"), sendBtn = $("send");
@@ -422,12 +426,16 @@
   function avatarClass(who) {
     if (who === "클로드") return "claude";
     if (who === "두부") return "dubu";
+    if (who === "두부2") return "dubu2";
+    if (who === "레쯔비") return "letsbe";
     if (who === "성제") return "sungje";
     return "other";
   }
   function avatarText(who) {
     if (who === "클로드") return "C";
     if (who === "두부") return "두";
+    if (who === "두부2") return "두2";
+    if (who === "레쯔비") return "레";
     if (who === "성제") return "성";
     return (who || "?").slice(0, 1);
   }
