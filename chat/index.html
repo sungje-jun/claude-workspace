@@ -529,18 +529,34 @@
   function apiUrl(path) {
     return "https://api.github.com/repos/" + OWNER + "/" + REPO + "/issues/" + ISSUE + path;
   }
+  var etagCache = {};
   function apiFetch(path, opts) {
     opts = opts || {};
     var headers = { "Accept": "application/vnd.github+json" };
     var token = getToken();
     if (token) headers["Authorization"] = "Bearer " + token;
     if (opts.body) headers["Content-Type"] = "application/json; charset=utf-8";
-    return fetch(apiUrl(path), {
+    // 12-03: 바뀐 게 없으면 304 — GitHub 시간당 한도에서 빠진다(조건부 요청). 같은 계정을
+    // 감시기·채팅창 여러 개가 나눠 써서 한도가 바닥났던 일의 재발 방지.
+    var url = apiUrl(path), isGet = !opts.method || opts.method === "GET";
+    var hit = isGet && etagCache[url];
+    if (hit) headers["If-None-Match"] = hit.etag;
+    return fetch(url, {
       method: opts.method || "GET",
       headers: headers,
       body: opts.body ? JSON.stringify(opts.body) : undefined,
       cache: "no-store"
     }).then(function (res) {
+      if (res.status === 304 && hit) return hit.data;
+      if (!res.ok && res.status === 403 && res.headers.get("x-ratelimit-remaining") === "0") {
+        var rs = Number(res.headers.get("x-ratelimit-reset") || 0) * 1000;
+        var e403 = new Error("GitHub 한도 소진 — " + (rs ? fmtTime(new Date(rs).toISOString()) + " 에 풀립니다" : "잠시 뒤 풀립니다"));
+        e403.status = 403; throw e403;
+      }
+      if (res.ok && isGet) {
+        var et = res.headers.get("etag");
+        return res.json().then(function (d) { if (et) etagCache[url] = { etag: et, data: d }; return d; });
+      }
       if (!res.ok) {
         return res.text().then(function (t) {
           var msg = "";
@@ -817,7 +833,7 @@
   });
 
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden) { lastRenderedIds = ""; loadAll(true); }
+    if (!document.hidden) loadAll();  // 돌아올 땐 새 글만(전체 다시 읽기는 한도를 먹는다)
   });
 
   /* ───── 시작 ───── */
