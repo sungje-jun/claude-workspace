@@ -404,7 +404,7 @@
     var out = esc(text);
     // 첨부: 우리 저장소 raw 주소만 그림/파일로 띄운다
     var atts = [];
-    var RAW = "https:\/\/raw\.githubusercontent\.com\/sungje-jun\/claude-workspace\/[^\s)]+";
+    var RAW = "https://raw[.]githubusercontent[.]com/sungje-jun/claude-workspace/[^ )]+";
     out = out.replace(new RegExp("!\\[([^\\]\\n]*)\\]\\((" + RAW + ")\\)", "g"), function (m, alt, u) {
       atts.push('<a href="' + u + '" target="_blank" rel="noopener noreferrer"><img class="att" src="' + u + '" alt="' + alt + '" loading="lazy"></a>');
       return "\u0000A" + (atts.length - 1) + "\u0000";
