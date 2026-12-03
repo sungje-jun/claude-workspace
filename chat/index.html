@@ -529,7 +529,16 @@
     if (loading) return Promise.resolve();
     loading = true;
     if (!comments.length) setStatus("불러오는 중…", "");
-    return apiFetch("/comments?per_page=100")
+    // 글이 100개를 넘으면 GitHub 는 쪽을 나눈다 — 마지막 두 쪽(최근 최대 200개)을 읽는다.
+    return apiFetch("")
+      .then(function (issue) {
+        var n = (issue && issue.comments) || 0;
+        var lastPage = Math.max(1, Math.ceil(n / 100));
+        var pages = lastPage > 1 ? [lastPage - 1, lastPage] : [1];
+        return Promise.all(pages.map(function (pg) {
+          return apiFetch("/comments?per_page=100&page=" + pg);
+        })).then(function (arrs) { return [].concat.apply([], arrs); });
+      })
       .then(function (rows) {
         var mapped = (rows || []).map(function (r) {
           return {
