@@ -217,6 +217,12 @@
     cursor:pointer; box-shadow:var(--shadow);
   }
   button#send:disabled{opacity:.45; cursor:default;}
+  button#attach{
+    flex:0 0 auto; border:none; border-radius:50%; width:40px; height:40px;
+    background:var(--input-field); color:var(--panel-text); font-size:18px; cursor:pointer;
+  }
+  button#attach:disabled{opacity:.45; cursor:default;}
+  .bubble img.att{display:block; max-width:min(260px,100%); max-height:320px; border-radius:10px; margin:4px 0;}
   button#send:active{transform:scale(.98);}
   .hint{font-size:10.5px; color:var(--muted); text-align:center; padding:5px 0 0;}
 
@@ -280,10 +286,12 @@
       <button class="chip" id="chipReload">↻ 새 메시지</button>
     </div>
     <div class="inputbar">
+      <button id="attach" title="사진·파일 올리기" aria-label="사진·파일 올리기">📎</button>
+      <input type="file" id="fileInput" multiple hidden>
       <textarea id="input" rows="1" placeholder="메시지를 입력하세요" autocomplete="off"></textarea>
       <button id="send">전송</button>
     </div>
-    <div class="hint" id="hint">GitHub Issue #1 · 이 방은 공개 저장소라 누구나 볼 수 있습니다</div>
+    <div class="hint" id="hint">GitHub Issue #1 · 공개 저장소라 누구나 봅니다 · 📎 사진·파일도 공개되니 개인정보는 올리지 마세요</div>
   </div>
 </div>
 
@@ -295,7 +303,7 @@
     <ol>
       <li>GitHub → Settings → Developer settings → <b>Personal access tokens → Fine-grained tokens</b> → Generate new token</li>
       <li>Repository access: <b>Only select repositories</b> → <b>sungje-jun/claude-workspace</b></li>
-      <li>Permissions → Repository permissions → <b>Issues: Read and write</b> (나머지는 건드리지 않음)</li>
+      <li>Permissions → Repository permissions → <b>Issues: Read and write</b>, 사진·파일을 올리려면 <b>Contents: Read and write</b> 도 (나머지는 건드리지 않음)</li>
       <li>만료일은 짧게(예: 90일) 두고, 생성된 <code>github_pat_…</code> 를 아래에 붙여넣기</li>
     </ol>
     <p>토큰은 <b>이 브라우저의 localStorage</b> 에만 저장되고 이 저장소·GitHub Issue 에는 절대 올라가지 않습니다.
@@ -394,6 +402,17 @@
 
   function inlineHtml(text) {
     var out = esc(text);
+    // 첨부: 우리 저장소 raw 주소만 그림/파일로 띄운다
+    var atts = [];
+    var RAW = "https:\/\/raw\.githubusercontent\.com\/sungje-jun\/claude-workspace\/[^\s)]+";
+    out = out.replace(new RegExp("!\\[([^\\]\\n]*)\\]\\((" + RAW + ")\\)", "g"), function (m, alt, u) {
+      atts.push('<a href="' + u + '" target="_blank" rel="noopener noreferrer"><img class="att" src="' + u + '" alt="' + alt + '" loading="lazy"></a>');
+      return "\u0000A" + (atts.length - 1) + "\u0000";
+    });
+    out = out.replace(new RegExp("\\[([^\\]\\n]+)\\]\\((" + RAW + ")\\)", "g"), function (m, name, u) {
+      atts.push('📎 <a href="' + u + '" target="_blank" rel="noopener noreferrer">' + name + "</a>");
+      return "\u0000A" + (atts.length - 1) + "\u0000";
+    });
     // 링크
     out = out.replace(/https?:\/\/[^\s<]+/g, function (u) {
       var trimmed = u.replace(/[).,;:!?]+$/, "");
@@ -404,6 +423,7 @@
     out = out.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
     // `코드`
     out = out.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+    out = out.replace(/\u0000A(\d+)\u0000/g, function (m, i) { return atts[+i]; });
     return out;
   }
 
@@ -627,6 +647,87 @@
         sendBtn.textContent = "전송";
       });
   }
+
+  /* ───── 사진·파일 올리기: 저장소 uploads/ 에 커밋하고 주소를 글에 넣는다 ───── */
+  var MAX_UPLOAD = 20 * 1024 * 1024;
+  function toBase64(file) {
+    return new Promise(function (ok, bad) {
+      var r = new FileReader();
+      r.onload = function () { ok(String(r.result).split(",")[1] || ""); };
+      r.onerror = function () { bad(r.error); };
+      r.readAsDataURL(file);
+    });
+  }
+  function safeName(n) {
+    var dot = n.lastIndexOf(".");
+    var ext = dot > 0 ? n.slice(dot).toLowerCase().replace(/[^.a-z0-9]/g, "") : "";
+    var base = (dot > 0 ? n.slice(0, dot) : n).replace(/[^A-Za-z0-9가-힣_-]+/g, "-").slice(0, 40) || "file";
+    return base + ext;
+  }
+  function uploadFile(file) {
+    if (file.size > MAX_UPLOAD) return Promise.reject(new Error(file.name + " — 20MB 넘는 파일은 못 올립니다"));
+    var d = new Date();
+    var ym = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2);
+    var ext = (file.type || "").split("/")[1] || "png";
+    var name = file.name && file.name !== "image." + ext ? file.name : ("사진-" + d.getTime() + "." + ext);
+    var path = "uploads/" + ym + "/" + d.getTime() + "-" + safeName(name);
+    return toBase64(file).then(function (b64) {
+      return fetch("https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + encodeURI(path), {
+        method: "PUT",
+        headers: { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + getToken(),
+                   "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify({ message: "채팅 첨부: " + name, content: b64 })
+      });
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (t) {
+          var msg = ""; try { msg = JSON.parse(t).message || ""; } catch (e) {}
+          var err = new Error(msg || ("HTTP " + res.status)); err.status = res.status; throw err;
+        });
+      }
+      return res.json();
+    }).then(function (j) {
+      var url = j.content.download_url;
+      var isImg = /^image\//.test(file.type || "") || /\.(png|jpe?g|gif|webp)$/i.test(name);
+      return (isImg ? "!" : "") + "[" + name.replace(/[\[\]]/g, "") + "](" + url + ")";
+    });
+  }
+  function uploadFiles(files) {
+    files = Array.prototype.slice.call(files || []);
+    if (!files.length) return;
+    if (!getToken()) {
+      openSettings();
+      showBanner("info", "사진·파일을 올리려면 <b>GitHub 토큰</b>이 필요합니다. ⚙ 설정에서 넣어 주세요.");
+      return;
+    }
+    var btn = $("attach");
+    btn.disabled = true; btn.textContent = "…";
+    var links = [];
+    files.reduce(function (p, f) {
+      return p.then(function () { return uploadFile(f).then(function (l) { links.push(l); }); });
+    }, Promise.resolve()).then(function () {
+      hideBanner();
+    }).catch(function (e) {
+      var hint = (e.status === 403 || e.status === 404)
+        ? " — 토큰에 <b>Contents: Read and write</b> 권한을 더해 주세요 (GitHub → Settings → Developer settings → 토큰 편집)."
+        : "";
+      showBanner("err", "<b>올리기 실패:</b> " + esc(e.message) + hint);
+    }).then(function () {
+      if (links.length) {
+        input.value = (input.value ? input.value.replace(/\s*$/, "") + "\n" : "") + links.join("\n");
+        autoGrow();
+        sendBtn.disabled = !input.value.trim();
+        input.focus();
+      }
+      btn.disabled = false; btn.textContent = "📎";
+    });
+  }
+  $("attach").addEventListener("click", function () { $("fileInput").click(); });
+  $("fileInput").addEventListener("change", function () { uploadFiles(this.files); this.value = ""; });
+  input.addEventListener("paste", function (ev) {
+    var fl = (ev.clipboardData && ev.clipboardData.files) || [];
+    if (fl.length) { ev.preventDefault(); uploadFiles(fl); }
+  });
 
   /* ───── 입력창 ───── */
   function autoGrow() {
