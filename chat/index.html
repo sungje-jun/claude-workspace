@@ -161,6 +161,13 @@
     font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
     font-size:12.8px; background:rgba(0,0,0,.07); padding:1px 5px; border-radius:5px;
   }
+  .bubble pre.code{
+    display:block; margin:7px 0; padding:9px 10px; border-radius:9px;
+    background:rgba(0,0,0,.07); color:inherit;
+    font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:12.4px; line-height:1.55; white-space:pre-wrap; word-break:break-word;
+  }
+  .bubble.me pre.code{background:rgba(0,0,0,.09);}
   .bubble.me code{background:rgba(0,0,0,.10);}
   .bubble a{color:#1F6FEB; text-decoration:underline;}
   .bubble.me a{color:#1B3A66;}
@@ -380,7 +387,7 @@
     return { who: who, body: body.replace(/^\s+/, "") };
   }
 
-  function bodyHtml(text) {
+  function inlineHtml(text) {
     var out = esc(text);
     // 링크
     out = out.replace(/https?:\/\/[^\s<]+/g, function (u) {
@@ -392,6 +399,23 @@
     out = out.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
     // `코드`
     out = out.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+    return out;
+  }
+
+  /* ``` 코드블록 ``` 은 <pre> 로, 나머지는 인라인 서식 */
+  function bodyHtml(text) {
+    var parts = String(text == null ? "" : text).split(/```/);
+    var out = "";
+    parts.forEach(function (seg, i) {
+      if (i % 2 === 1) {
+        var lines = seg.replace(/^\n/, "").split("\n");
+        if (lines.length && /^[A-Za-z0-9+#._-]{1,14}$/.test((lines[0] || "").trim())) lines.shift();
+        while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+        out += '<pre class="code">' + esc(lines.join("\n")) + "</pre>";
+      } else {
+        out += inlineHtml(seg);
+      }
+    });
     return out;
   }
 
