@@ -529,25 +529,30 @@
     if (loading) return Promise.resolve();
     loading = true;
     if (!comments.length) setStatus("불러오는 중…", "");
-    // 글이 100개를 넘으면 GitHub 는 쪽을 나눈다 — 마지막 두 쪽(최근 최대 200개)을 읽는다.
-    return apiFetch("")
-      .then(function (issue) {
+    // 무제한: 처음엔 모든 쪽을 다 읽고, 그 뒤엔 마지막 글 시각 이후(since)만 받아 합친다.
+    function mapRow(r) {
+      return { id: r.id, author: (r.user && r.user.login) || "", body: r.body || "", created_at: r.created_at || "" };
+    }
+    function fetchAll() {
+      return apiFetch("").then(function (issue) {
         var n = (issue && issue.comments) || 0;
         var lastPage = Math.max(1, Math.ceil(n / 100));
-        var pages = lastPage > 1 ? [lastPage - 1, lastPage] : [1];
+        var pages = [];
+        for (var pg = 1; pg <= lastPage; pg++) pages.push(pg);
         return Promise.all(pages.map(function (pg) {
           return apiFetch("/comments?per_page=100&page=" + pg);
         })).then(function (arrs) { return [].concat.apply([], arrs); });
-      })
+      });
+    }
+    var since = comments.length ? comments[comments.length - 1].created_at : "";
+    var req = (force || !since) ? fetchAll()
+      : apiFetch("/comments?per_page=100&since=" + encodeURIComponent(since));
+    return req
       .then(function (rows) {
-        var mapped = (rows || []).map(function (r) {
-          return {
-            id: r.id,
-            author: (r.user && r.user.login) || "",
-            body: r.body || "",
-            created_at: r.created_at || ""
-          };
-        }).sort(function (a, b) {
+        var byId = {};
+        if (!(force || !since)) comments.forEach(function (c) { byId[c.id] = c; });
+        (rows || []).forEach(function (r) { byId[r.id] = mapRow(r); });
+        var mapped = Object.keys(byId).map(function (k) { return byId[k]; }).sort(function (a, b) {
           return new Date(a.created_at) - new Date(b.created_at);
         });
         comments = mapped;
@@ -600,7 +605,7 @@
         try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
         stickBottom = true;
         lastRenderedIds = "__force__";
-        return loadAll(true);
+        return loadAll();
       })
       .catch(function (e) {
         var hint = "";
