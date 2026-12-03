@@ -329,7 +329,12 @@
   function poll(force) {
     if (timer) clearTimeout(timer);
     fetch("api/messages" + (force ? "?force=1" : ""), { cache: "no-store" })
-      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        return r.text().then(function (t) {
+          try { return JSON.parse(t); }
+          catch (e) { throw new Error("백엔드 응답을 읽지 못했습니다 (HTTP " + r.status + ")"); }
+        });
+      })
       .then(function (d) { apply(d); })
       .catch(function (e) {
         setStatus("불러오기 실패", "err");
@@ -389,6 +394,7 @@
   syncSend();
 
   /* ── 첫 화면: 앱이 넣어 준 window.initialData 로 바로 그린다 ── */
+  render();
   if (window.initialData) apply(window.initialData);
   poll(true);
 })();
