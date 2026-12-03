@@ -335,7 +335,7 @@
   var POLL_MS_ANON = 60000;       // 없으면 60초 (익명 한도 60회/시간)
   // 12-03: 읽기는 거울(Cloudflare, GitHub 웹훅으로 채움)에서 — GitHub 한도를 쓰지 않는다.
   // 거울이 안 되면 자동으로 GitHub 직접 읽기로 돌아가고, 2분 뒤 거울을 다시 시도한다.
-  var MIRROR = "https://sj-room.sungje5575.workers.dev";
+  var MIRROR = "https://room.sjaistudio.com";
   var POLL_MS_MIRROR = 6000;      // 거울은 한도가 없어 6초마다
   var MIRROR_RETRY_MS = 120000;
   var mirrorDownUntil = 0, usingMirror = false;
