@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>💬 3자 작업방</title>
+<style>
+  :root{
+    --bg:#BACEE0;
+    --header:#F2F6FA;
+    --header-line:#E1E9F1;
+    --me:#FEE500;
+    --me-text:#191919;
+    --them:#FFFFFF;
+    --them-text:#191919;
+    --muted:#5E7386;
+    --time:#54677A;
+    --name:#3F5468;
+    --panel:#FFFFFF;
+    --panel-text:#1B2733;
+    --line:#DDE5EE;
+    --input-bg:#FFFFFF;
+    --input-field:#F1F4F8;
+    --danger:#C0392B;
+    --ok:#1E8E5A;
+    --shadow:0 1px 2px rgba(20,40,60,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101820;
+      --header:#18222C;
+      --header-line:#232F3B;
+      --me:#FEE500;
+      --me-text:#191919;
+      --them:#28323C;
+      --them-text:#EDF2F7;
+      --muted:#96A7B7;
+      --time:#8FA1B2;
+      --name:#A9BBCB;
+      --panel:#1C262F;
+      --panel-text:#E9EFF5;
+      --line:#2A3540;
+      --input-bg:#18222C;
+      --input-field:#243040;
+      --danger:#FF8A7A;
+      --ok:#5FD3A0;
+      --shadow:0 1px 2px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--them-text);
+    font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;
+    font-size:15px; line-height:1.45;
+    display:flex; flex-direction:column; overflow:hidden;
+    height:100dvh;
+  }
+  header{
+    flex:0 0 auto; display:flex; align-items:center; gap:8px;
+    padding:calc(8px + env(safe-area-inset-top)) 12px 8px;
+    background:var(--header); border-bottom:1px solid var(--header-line);
+    box-shadow:var(--shadow); z-index:5;
+  }
+  .brand{flex:1 1 auto; min-width:0;}
+  .brand .ttl{font-size:16px; font-weight:700; letter-spacing:-.2px; color:var(--panel-text);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .brand .sub{font-size:11px; color:var(--muted); margin-top:1px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);vertical-align:1px;margin-right:4px}
+  .dot.live{background:var(--ok)}
+  .dot.err{background:var(--danger)}
+  .hbtn{flex:0 0 auto; width:34px; height:34px; border-radius:10px; border:1px solid transparent;
+    background:transparent; color:var(--panel-text); font-size:17px; cursor:pointer; display:grid; place-items:center;}
+  .hbtn:active{background:var(--input-field);}
+
+  .banner{display:none; flex:0 0 auto; padding:8px 14px; font-size:12px; line-height:1.4;}
+  .banner.show{display:block;}
+  .banner.err{background:rgba(192,57,43,.12); color:var(--danger); border-bottom:1px solid rgba(192,57,43,.18);}
+  .banner.info{background:rgba(254,229,0,.35); color:#5A4A00; border-bottom:1px solid rgba(0,0,0,.06);}
+  @media (prefers-color-scheme: dark){ .banner.info{background:rgba(254,229,0,.14); color:#F4DE6B;} }
+
+  #room{flex:1 1 auto; overflow-y:auto; overflow-x:hidden; padding:12px 0 16px;
+    overscroll-behavior:contain; -webkit-overflow-scrolling:touch;}
+  .wrap{max-width:860px; margin:0 auto; padding:0 10px;}
+
+  .day{display:flex; justify-content:center; margin:12px 0 10px;}
+  .day span{background:rgba(30,50,70,.20); color:#fff; font-size:11px; font-weight:600;
+    padding:4px 11px; border-radius:999px;}
+  @media (prefers-color-scheme: dark){ .day span{background:rgba(255,255,255,.12);} }
+
+  .row{display:flex; align-items:flex-start; gap:7px; margin:2px 0;}
+  .row.first{margin-top:11px;}
+  .row.me{justify-content:flex-end;}
+  .avatar{flex:0 0 auto; width:36px; height:36px; border-radius:13px; display:grid; place-items:center;
+    font-size:12.5px; font-weight:800; color:#fff; letter-spacing:-.3px; user-select:none;}
+  .avatar.spacer{visibility:hidden;}
+  .avatar.claude{background:linear-gradient(160deg,#A78BFA,#7C5CFF);}
+  .avatar.dubu{background:linear-gradient(160deg,#6EE7B7,#16A34A); color:#07331E;}
+  .avatar.sungje{background:linear-gradient(160deg,#FDE68A,#F5B301); color:#3A2B00;}
+  .avatar.other{background:#7B8DA0;}
+  .col{max-width:76%; min-width:0; display:flex; flex-direction:column; align-items:flex-start;}
+  .row.me .col{align-items:flex-end; max-width:82%;}
+  .name{font-size:11.5px; color:var(--name); margin:0 0 3px 2px; font-weight:600;}
+  .line{display:flex; align-items:flex-end; gap:5px; min-width:0;}
+  .row.me .line{flex-direction:row; justify-content:flex-end;}
+  .bubble{position:relative; padding:8px 11px; border-radius:14px; background:var(--them);
+    color:var(--them-text); font-size:14.5px; line-height:1.5; box-shadow:var(--shadow);
+    word-break:break-word; overflow-wrap:anywhere; white-space:pre-wrap; max-width:100%;}
+  .bubble.me{background:var(--me); color:var(--me-text);}
+  .row.first .bubble{border-top-left-radius:14px;}
+  .row.them .bubble{border-top-left-radius:5px;}
+  .row.me .bubble{border-top-right-radius:5px;}
+  .bubble code{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; font-size:12.6px;
+    background:rgba(0,0,0,.07); padding:1px 5px; border-radius:5px;}
+  .bubble pre.code{display:block; margin:6px 0; padding:8px 9px; border-radius:9px;
+    background:rgba(0,0,0,.07); font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;
+    font-size:12.2px; line-height:1.55; white-space:pre-wrap; word-break:break-word;}
+  .bubble.me pre.code{background:rgba(0,0,0,.09);}
+  .bubble a{color:#1F6FEB; text-decoration:underline;}
+  .bubble.me a{color:#1B3A66;}
+  .bubble strong{font-weight:700;}
+  .time{flex:0 0 auto; font-size:10px; color:var(--time); margin-bottom:2px; white-space:nowrap;}
+
+  .empty{max-width:420px; margin:28px auto; padding:20px 18px; text-align:center;
+    background:rgba(255,255,255,.75); border-radius:18px; color:#25405A; box-shadow:var(--shadow);}
+  @media (prefers-color-scheme: dark){ .empty{background:rgba(255,255,255,.06); color:#C7D5E3;} }
+  .empty h2{margin:0 0 8px; font-size:15px;}
+  .empty p{margin:6px 0; font-size:12.5px; line-height:1.6;}
+
+  .composer{flex:0 0 auto; background:var(--input-bg); border-top:1px solid var(--line);
+    padding:6px 10px calc(6px + env(safe-area-inset-bottom));}
+  .composer .inner{max-width:860px; margin:0 auto;}
+  .chips{display:flex; gap:6px; padding:0 1px 6px; overflow-x:auto; scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{flex:0 0 auto; border:1px solid var(--line); background:var(--input-field); color:var(--muted);
+    font-size:11px; padding:4px 9px; border-radius:999px; font-family:inherit;}
+  .inputbar{display:flex; align-items:flex-end; gap:8px;}
+  textarea#input{flex:1 1 auto; resize:none; border:none; outline:none; background:var(--input-field);
+    color:var(--panel-text); border-radius:18px; padding:9px 13px; font-family:inherit; font-size:16px;
+    line-height:1.4; max-height:110px; min-height:39px;}
+  textarea#input::placeholder{color:var(--muted);}
+  a#send{flex:0 0 auto; display:flex; align-items:center; justify-content:center; text-decoration:none;
+    border-radius:18px; padding:0 15px; height:39px; background:var(--me); color:#191919;
+    font-weight:700; font-size:14px; box-shadow:var(--shadow);}
+  a#send.off{opacity:.45; pointer-events:none;}
+  .hint{font-size:10px; color:var(--muted); text-align:center; padding:5px 0 0; line-height:1.4;}
+  @media (max-width:390px){ .col{max-width:78%;} .bubble{font-size:14px;} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="ttl">💬 3자 작업방</div>
+    <div class="sub"><span class="dot" id="dot"></span><span id="status">불러오는 중…</span></div>
+  </div>
+  <button class="hbtn" id="refresh" title="새로고침">↻</button>
+</header>
+
+<div class="banner" id="banner"></div>
+
+<main id="room"><div class="wrap" id="list"></div></main>
+
+<div class="composer">
+  <div class="inner">
+    <div class="chips">
+      <button class="chip" data-at="@클로드">@클로드</button>
+      <button class="chip" data-at="@두부">@두부</button>
+    </div>
+    <div class="inputbar">
+      <textarea id="input" rows="1" placeholder="메시지를 입력하세요" autocomplete="off"></textarea>
+      <a id="send" class="off" href="prompt:3자 작업방(💬 성제·클로드·두부)에 내가 쓴 메시지를 GitHub 이슈에 올려줘. 내용은 이 미니앱에 저장돼 있어.">전송</a>
+    </div>
+    <div class="hint">전송을 누르면 두부에게 전달돼요 · 두부가 GitHub 이슈에 올리고 답합니다</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var TAGS = ["성제", "클로드", "두부"];
+  var DRAFT_KEY = "draft";
+  var SENT_KEY = "last_sent";
+  var POLL_MS = 20000;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var room = $("room"), list = $("list"), input = $("input"), sendA = $("send");
+  var banner = $("banner"), statusEl = $("status"), dot = $("dot");
+
+  var comments = [];
+  var lastKey = null;
+  var stickBottom = true;
+  var timer = null;
+  var showTime = true; // 시간 표시
+
+  try { showTime = localStorage.getItem("show_time") !== "0"; } catch (e) {}
+
+  /* ── 유틸 ── */
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function fmtTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return "";
+    var h = d.getHours(), m = d.getMinutes();
+    var ap = h < 12 ? "오전" : "오후";
+    var hh = h % 12; if (hh === 0) hh = 12;
+    return ap + " " + hh + ":" + pad(m);
+  }
+  function dayKey(iso) {
+    var d = new Date(iso);
+    return isNaN(d) ? "" : d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  }
+  function fmtDay(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return "";
+    var now = new Date();
+    if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) return "오늘";
+    var wk = ["일", "월", "화", "수", "목", "금", "토"][d.getDay()];
+    return d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + wk + "요일";
+  }
+  function inlineHtml(text) {
+    var out = esc(text);
+    out = out.replace(/https?:\/\/[^\s<]+/g, function (u) {
+      var trimmed = u.replace(/[).,;:!?]+$/, "");
+      var tail = u.slice(trimmed.length);
+      return '<a href="' + trimmed + '" target="_blank" rel="noopener noreferrer">' + trimmed + "</a>" + tail;
+    });
+    out = out.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    out = out.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+    return out;
+  }
+  function bodyHtml(text) {
+    var parts = String(text == null ? "" : text).split(/```/);
+    var out = "";
+    parts.forEach(function (seg, i) {
+      if (i % 2 === 1) {
+        var lines = seg.replace(/^\n/, "").split("\n");
+        if (lines.length && /^[A-Za-z0-9+#._-]{1,14}$/.test((lines[0] || "").trim())) lines.shift();
+        while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+        out += '<pre class="code">' + esc(lines.join("\n")) + "</pre>";
+      } else {
+        out += inlineHtml(seg);
+      }
+    });
+    return out;
+  }
+  function avatarClass(who) {
+    if (who === "클로드") return "claude";
+    if (who === "두부") return "dubu";
+    if (who === "성제") return "sungje";
+    return "other";
+  }
+  function avatarText(who) {
+    if (who === "클로드") return "C";
+    if (who === "두부") return "두";
+    if (who === "성제") return "성";
+    return (who || "?").slice(0, 1);
+  }
+
+  /* ── 그리기 ── */
+  function render() {
+    var key = comments.map(function (c) { return c.id; }).join(",");
+    if (key === lastKey) return;
+    lastKey = key;
+
+    if (!comments.length) {
+      list.innerHTML = '<div class="empty"><h2>💬 아직 대화가 없습니다</h2>' +
+        "<p>아래에 첫 메시지를 남겨 보세요.</p>" +
+        "<p>클로드에게 말을 걸려면 <b>@클로드</b> 를 붙이면 됩니다.</p></div>";
+      return;
+    }
+    var html = "", prevDay = "", prevWho = "", prevT = 0;
+    comments.forEach(function (c) {
+      var day = dayKey(c.created_at);
+      if (day !== prevDay) {
+        html += '<div class="day"><span>' + esc(fmtDay(c.created_at)) + "</span></div>";
+        prevDay = day; prevWho = ""; prevT = 0;
+      }
+      var me = c.who === "성제";
+      var t = new Date(c.created_at).getTime();
+      var first = c.who !== prevWho || !prevT || (t - prevT > 5 * 60 * 1000);
+      prevWho = c.who; prevT = t;
+      var body = bodyHtml(c.body);
+      var timeStr = showTime ? '<span class="time">' + esc(fmtTime(c.created_at)) + "</span>" : "";
+      if (me) {
+        html += '<div class="row me' + (first ? " first" : "") + '"><div class="col">' +
+          '<div class="line">' + timeStr + '<div class="bubble me">' + body + "</div></div></div></div>";
+      } else {
+        html += '<div class="row them' + (first ? " first" : "") + '">' +
+          '<div class="avatar ' + avatarClass(c.who) + (first ? "" : " spacer") + '">' +
+          (first ? esc(avatarText(c.who)) : "") + "</div>" +
+          '<div class="col">' +
+          (first ? '<div class="name">' + esc(c.who) + "</div>" : "") +
+          '<div class="line"><div class="bubble">' + body + "</div>" + timeStr + "</div></div></div>";
+      }
+    });
+    list.innerHTML = html;
+    if (stickBottom) room.scrollTop = room.scrollHeight;
+  }
+
+  function setStatus(text, kind) {
+    statusEl.textContent = text;
+    dot.className = "dot" + (kind ? " " + kind : "");
+  }
+  function showBanner(kind, html) { banner.className = "banner show " + kind; banner.innerHTML = html; }
+  function hideBanner() { banner.className = "banner"; banner.innerHTML = ""; }
+
+  /* ── 데이터 ── */
+  function apply(data) {
+    if (!data) return;
+    comments = data.comments || [];
+    render();
+    if (data.error) {
+      setStatus("GitHub 연결 문제", "err");
+      showBanner("err", "<b>GitHub에서 읽지 못했습니다:</b> " + esc(data.error) +
+        (comments.length ? " · 마지막으로 받은 대화를 보여주고 있습니다." : ""));
+    } else {
+      hideBanner();
+      setStatus(comments.length + "개 메시지" + (data.fetched_at ? " · " + data.fetched_at + " 갱신" : ""), "live");
+    }
+  }
+
+  function poll(force) {
+    if (timer) clearTimeout(timer);
+    fetch("api/messages" + (force ? "?force=1" : ""), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { apply(d); })
+      .catch(function (e) {
+        setStatus("불러오기 실패", "err");
+        showBanner("err", "<b>불러오지 못했습니다:</b> " + esc(e && e.message ? e.message : e));
+      })
+      .then(function () {
+        timer = setTimeout(function () { if (!document.hidden) poll(false); else poll(false); }, POLL_MS);
+      });
+  }
+
+  /* ── 입력 ── */
+  function autoGrow() {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 110) + "px";
+  }
+  function syncSend() {
+    if (input.value.trim()) sendA.classList.remove("off");
+    else sendA.classList.add("off");
+  }
+  input.addEventListener("input", function () {
+    autoGrow();
+    syncSend();
+    try { localStorage.setItem(DRAFT_KEY, input.value); } catch (e) {}
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".chip[data-at]"), function (b) {
+    b.addEventListener("click", function () {
+      var at = b.getAttribute("data-at");
+      if (input.value.indexOf(at) < 0) input.value = at + " " + input.value;
+      input.focus(); autoGrow(); syncSend();
+      try { localStorage.setItem(DRAFT_KEY, input.value); } catch (e) {}
+    });
+  });
+  sendA.addEventListener("click", function () {
+    try { localStorage.setItem(DRAFT_KEY, input.value); } catch (e) {}
+  });
+
+  $("refresh").addEventListener("click", function () { lastKey = null; poll(true); });
+  room.addEventListener("scroll", function () {
+    stickBottom = room.scrollHeight - room.scrollTop - room.clientHeight < 60;
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) { lastKey = null; poll(true); }
+  });
+
+  /* ── 시작: 초안 복원 / 전송 완료된 초안 지우기 ── */
+  var draft = "", sent = "";
+  try {
+    draft = localStorage.getItem(DRAFT_KEY) || "";
+    sent = localStorage.getItem(SENT_KEY) || "";
+    if (sent && draft && sent === draft) {
+      localStorage.removeItem(DRAFT_KEY);
+      localStorage.removeItem(SENT_KEY);
+      draft = "";
+    }
+  } catch (e) {}
+  if (draft) { input.value = draft; autoGrow(); }
+  syncSend();
+
+  /* ── 첫 화면: 앱이 넣어 준 window.initialData 로 바로 그린다 ── */
+  if (window.initialData) apply(window.initialData);
+  poll(true);
+})();
+</script>
+</body>
+</html>
